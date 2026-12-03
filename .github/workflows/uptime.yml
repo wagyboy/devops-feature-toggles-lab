@@ -1,0 +1,60 @@
+# Uptime monitor for the live shop during the data window (11/25-12/08) and up to the demo.
+# Every 30 minutes it checks /health (app + database) and /login (GitHub sign-in).
+# DOWN: opens an issue labelled "uptime" (or comments on the open one), which notifies the repo
+#       watchers by email. UP again: comments the recovery time and closes that issue.
+# Scheduled runs start only once this file is on main; "Run workflow" starts one by hand.
+name: uptime
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check desk-shop.onrender.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE: https://desk-shop.onrender.com
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Check the site
+        id: check
+        run: python scripts/uptime_check.py "$SITE" | tee result.txt
+
+      - name: Open or update the outage issue
+        if: failure() && steps.check.outcome == 'failure'
+        run: |
+          gh label create uptime --color B60205 --description "Live site outage (uptime workflow)" --force
+          body="$(printf 'The uptime check failed at %s UTC.\n\n```\n%s\n```\n\nRun: %s' \
+                  "$(date -u '+%Y-%m-%d %H:%M')" "$(cat result.txt)" "$RUN_URL")"
+          open=$(gh issue list --label uptime --state open --json number --jq '.[].number' | head -n1)
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "Still down. $body"
+          else
+            gh issue create --label uptime --title "Site down: desk-shop.onrender.com" --body "$body"
+          fi
+
+      - name: Close the outage issue after recovery
+        if: success()
+        run: |
+          open=$(gh issue list --label uptime --state open --json number --jq '.[].number' | head -n1)
+          if [ -n "$open" ]; then
+            gh issue close "$open" --comment "Back up at $(date -u '+%Y-%m-%d %H:%M') UTC. Run: $RUN_URL"
+          fi
