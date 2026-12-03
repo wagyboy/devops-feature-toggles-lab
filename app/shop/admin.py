@@ -92,6 +92,9 @@ def backup_json():
     # every table, for the copy we keep before the free database expires (#33). It includes
     # GitHub logins, so the file stays with the team and is never committed.
     data = backup.dump(engine())
+    # production's own summary.csv, taken in the same request, so a restore can be checked
+    # against it without downloading several files in the same minute
+    data["summary"] = [SUMMARY_COLUMNS] + summary_rows(summary())
     stamp = data["exported_at"][:16].replace("-", "").replace(":", "").replace("T", "-")
     return Response(json.dumps(data, ensure_ascii=False, indent=1), mimetype="application/json",
                     headers={"Content-Disposition": f"attachment; filename=desk-shop-backup-{stamp}.json"})

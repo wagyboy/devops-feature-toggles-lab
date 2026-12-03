@@ -12,3 +12,5 @@ evidence/*.json
 # database backups contain GitHub logins: keep them out of git (#33)
 desk-shop-backup-*.json
 restored*.db
+# exports (events.csv, summary.csv) hold experiment data: they live in the team's private drive
+*.csv

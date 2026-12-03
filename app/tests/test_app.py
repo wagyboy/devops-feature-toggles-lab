@@ -273,6 +273,9 @@ def test_backup_restores_every_table_and_the_same_metrics(app, client, tmp_path)
     data = json.loads(resp.get_data(as_text=True))
     assert data["counts"]["products"] == 8 and data["counts"]["users"] == 2
     assert data["counts"]["events"] > 0 and data["counts"]["flag_audit"] == 1
+    # the summary stored in the backup is production's summary.csv at the same moment
+    stored = [",".join("" if v is None else str(v) for v in r) for r in data["summary"]]
+    assert stored == admin.get("/admin/summary.csv").get_data(as_text=True).splitlines()
 
     url = f"sqlite:///{tmp_path / 'restored.db'}"
     assert backup.restore(create_engine(url), data) == data["counts"]
