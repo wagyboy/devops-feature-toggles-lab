@@ -9,3 +9,6 @@ build/report.html
 *.pdf
 .trivycache/
 evidence/*.json
+# database backups contain GitHub logins: keep them out of git (#33)
+desk-shop-backup-*.json
+restored*.db

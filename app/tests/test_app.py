@@ -22,6 +22,7 @@ def test_customer_cannot_open_admin(client):
     assert client.get("/admin/").status_code == 403
     assert client.get("/admin/events.csv").status_code == 403
     assert client.get("/admin/summary.csv").status_code == 403
+    assert client.get("/admin/backup.json").status_code == 403
     page = client.get("/").get_data(as_text=True)
     assert client.post("/admin/flags/quick_buy", data={"csrf": csrf_from(page), "rollout": "100"}).status_code == 403
 
@@ -248,3 +249,36 @@ def test_monitor_requests_record_no_events(app, client):
         assert client.get("/login").status_code == 200
     with app.extensions["engine"].connect() as conn:
         assert conn.execute(select(func.count()).select_from(events)).scalar_one() == 0
+
+
+def test_backup_restores_every_table_and_the_same_metrics(app, client, tmp_path):
+    # #33: the copy we keep after the Render database expires must rebuild the same numbers
+    import json
+
+    import pytest
+    from sqlalchemy import create_engine
+
+    from shop import backup, create_app
+    set_flag(app, "quick_buy", rollout=0)
+    set_flag(app, "stock_badge", rollout=100)
+    sign_in(client, "alice")
+    page = client.get("/p/SKU-800?src=list").get_data(as_text=True)
+    client.post("/buy/SKU-800", data={"csrf": csrf_from(page), "source": "product"})
+    admin = app.test_client()
+    sign_in(admin, "boss")
+    page = admin.get("/admin/").get_data(as_text=True)
+    admin.post("/admin/flags/quick_buy", data={"csrf": csrf_from(page), "enabled": "on", "rollout": "0"})
+    resp = admin.get("/admin/backup.json")
+    assert resp.status_code == 200 and "desk-shop-backup-" in resp.headers["Content-Disposition"]
+    data = json.loads(resp.get_data(as_text=True))
+    assert data["counts"]["products"] == 8 and data["counts"]["users"] == 2
+    assert data["counts"]["events"] > 0 and data["counts"]["flag_audit"] == 1
+
+    url = f"sqlite:///{tmp_path / 'restored.db'}"
+    assert backup.restore(create_engine(url), data) == data["counts"]
+    copy = create_app({"DATABASE_URL": url, "SECRET_KEY": "test-only", "DEV_LOGIN": True,
+                       "SESSION_COOKIE_SECURE": False, "ADMIN_LOGINS": {"boss"}}).test_client()
+    sign_in(copy, "boss")
+    assert copy.get("/admin/summary.csv").data == admin.get("/admin/summary.csv").data
+    with pytest.raises(ValueError, match="not empty"):
+        backup.restore(create_engine(url), data)
