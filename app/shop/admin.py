@@ -1,10 +1,12 @@
 """Admin console: change a flag at runtime (rollout, kill switch), read the experiment metrics."""
 import csv
 import io
+import json
 
 from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
 from sqlalchemy import delete, insert, select
 
+from . import backup
 from .auth import check_csrf, role_required
 from .db import engine, events, flag_audit, flag_overrides, users
 from .flags import all_flags, explain
@@ -82,3 +84,17 @@ def summary_csv():
     w.writerows(summary_rows(summary()))
     return Response(buf.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=summary.csv"})
+
+
+@bp.get("/backup.json")
+@role_required("admin")
+def backup_json():
+    # every table, for the copy we keep before the free database expires (#33). It includes
+    # GitHub logins, so the file stays with the team and is never committed.
+    data = backup.dump(engine())
+    # production's own summary.csv, taken in the same request, so a restore can be checked
+    # against it without downloading several files in the same minute
+    data["summary"] = [SUMMARY_COLUMNS] + summary_rows(summary())
+    stamp = data["exported_at"][:16].replace("-", "").replace(":", "").replace("T", "-")
+    return Response(json.dumps(data, ensure_ascii=False, indent=1), mimetype="application/json",
+                    headers={"Content-Disposition": f"attachment; filename=desk-shop-backup-{stamp}.json"})
