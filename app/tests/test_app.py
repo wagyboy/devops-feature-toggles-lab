@@ -187,6 +187,26 @@ def test_summary_csv_with_data_in_both_variants(app, client):
     assert lines[4] == "H2,stock_badge,off,1,low-stock click-through,4,0,0.0,0.0,49.0"
 
 
+def test_events_csv_marks_admins_so_analysis_matches_metrics(app, client):
+    # QA filters is_admin == True out of events.csv; the rest must give the same numbers as summary.csv
+    import csv
+    import io
+    set_flag(app, "quick_buy", rollout=100)
+    set_flag(app, "stock_badge", rollout=0)
+    sign_in(client, "alice")          # customer: one list view with the 4 low-stock items
+    admin = app.test_client()
+    sign_in(admin, "boss")            # admin: one list view that metrics leave out
+    rows = list(csv.DictReader(io.StringIO(admin.get("/admin/events.csv").get_data(as_text=True))))
+    assert list(rows[0])[-1] == "is_admin"
+    assert {r["is_admin"] for r in rows} == {"True", "False"}
+    customers = [r for r in rows if r["is_admin"] == "False"]
+    visits = {r["visit_id"] for r in customers if r["event"] == "list_view"}
+    impressions = sum(r["event"] == "impression" and r["low_stock"] == "True" for r in customers)
+    summary = admin.get("/admin/summary.csv").get_data(as_text=True).splitlines()
+    assert summary[1].startswith(f"H1,quick_buy,on,1,visit conversion,{len(visits)},0,")
+    assert summary[4].startswith(f"H2,stock_badge,off,1,low-stock click-through,{impressions},0,")
+
+
 def test_search_escapes_input(client):
     sign_in(client, "alice")
     page = client.get("/search?q=<script>alert(1)</script>").get_data(as_text=True)

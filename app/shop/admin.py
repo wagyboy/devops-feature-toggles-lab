@@ -6,7 +6,7 @@ from flask import Blueprint, Response, abort, flash, g, redirect, render_templat
 from sqlalchemy import delete, insert, select
 
 from .auth import check_csrf, role_required
-from .db import engine, events, flag_audit, flag_overrides
+from .db import engine, events, flag_audit, flag_overrides, users
 from .flags import all_flags, explain
 from .metrics import SUMMARY_COLUMNS, daily_counts, summary, summary_rows
 
@@ -58,14 +58,16 @@ def metrics():
 @bp.get("/events.csv")
 @role_required("admin")
 def events_csv():
-    # pseudonymous export: internal user ids, no GitHub logins
+    # pseudonymous export: internal user ids, no GitHub logins. is_admin uses the same rule as
+    # /admin/metrics and summary.csv, so filtering is_admin == True reproduces their numbers.
     buf = io.StringIO()
     w = csv.writer(buf)
     cols = ["ts", "user_id", "visit_id", "event", "sku", "low_stock", "source", "quick_buy", "stock_badge"]
-    w.writerow(cols)
+    w.writerow(cols + ["is_admin"])
     with engine().connect() as conn:
+        admins = {r.id for r in conn.execute(select(users.c.id).where(users.c.role == "admin"))}
         for r in conn.execute(select(*[events.c[c] for c in cols]).order_by(events.c.id)):
-            w.writerow(r)
+            w.writerow([*r, r.user_id in admins])
     return Response(buf.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=events.csv"})
 
