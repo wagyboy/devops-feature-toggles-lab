@@ -40,7 +40,34 @@ Say: the decision rules and the 11/25–12/08 data window were fixed before any 
 
 ## Part 2 — Live demo (陳致安)
 
-Placeholder: @wagyboy fills in the steps (#34). From the demo plan: GitHub sign-in; switch both toggles ON/OFF in the admin console; the kill switch; the 403 from a non-admin account.
+Owner: @wagyboy (#34). Two browser windows side by side on the projector:
+
+- **Window A (admin):** the presenter's normal window, signed in to Desk Shop as admin, with two tabs: **Flags** (`/admin/`) and **Shop** (`/`).
+- **Window B (customer):** a private window. Before the demo, sign in to github.com there with the non-admin account, but do **not** open Desk Shop yet, so the sign-in can be shown live without typing a password.
+
+Times are for the 15-minute slot (5:15 in total); at 10 minutes, skip step 3 and show it on the backup slide.
+
+| # | Time | Do | The audience sees | Say |
+|---|---|---|---|---|
+| 1 | 0:45 | Window B: open `https://desk-shop.onrender.com/admin/`, then press **Sign in with GitHub** | Signed out, `/admin/` sends you to the sign-in page; after GitHub sign-in the shop list appears | "Every page is behind GitHub sign-in. Each user gets a stable 50/50 bucket per toggle, so the same person always sees the same variant." |
+| 2 | 0:45 | Window B: open `/admin/` again | **403 Forbidden** | "This account is a customer. Only the three admin accounts can open the console; the role comes from server config, not from anything the browser sends." |
+| 3 | 1:30 | Window A, Flags tab: show the **You get** column, e.g. `off (bucket 73 >= 50)`. Set both rows to rollout **100**, press **Save** on each, switch to the Shop tab and reload | Shop: **Buy now** buttons on the list and **Only 2 left** to **Only 5 left** badges on the four low-stock items | "Changes apply on the next request, with no redeploy. Rollout 100 puts everyone in the ON group." |
+| 4 | 0:45 | Flags tab: both rows rollout **0**, **Save**, reload the Shop tab | No Buy now buttons, no badges | "Rollout 0 is everyone in the control group: the same page as before the experiment." |
+| 5 | 1:00 | Flags tab: `quick_buy` rollout **100** and **untick enabled**, **Save**. Reload the Shop tab in window A, then the list in window B | State `KILLED, 100% on`; **You get** `off (killed)`; no Buy now in either window | "This is the kill switch. Disabled beats every other rule, even rollout 100, so one click turns a broken feature off for every user at once." |
+| 6 | 0:30 | Flags tab: press **Reset** on both rows, then scroll to the **Audit log** | State back to `enabled, 50% on`, no override; every change listed with who and when (UTC) | "Reset goes back to the reviewed defaults in `flags.json`, the setting of the data window. Every switch is in the audit log, so a result can be traced to who changed what." |
+
+**Hand-over line:** "劉芳瑜 will show what the pilot data says."
+
+**If something goes wrong**
+
+| Problem | Fallback |
+|---|---|
+| Site asleep or slow (first load about a minute) | It was opened 2 minutes before; if still down, use the backup slides with the ON/OFF screenshots |
+| GitHub sign-in fails in window B | Show the signed-out redirect to `/login` (step 1 up to the sign-in page), then point to `test_customer_cannot_open_admin`, which checks the 403 on every push |
+| A switch does not show on the Shop tab | Reload once (pages are sent with `Cache-Control: no-store`); check the State column says what you saved |
+| Time is short | Skip step 4; the kill switch (step 5) shows the same thing more clearly |
+
+**Prepared by 12/13 (rehearsal):** the non-admin GitHub account, signed in on github.com in the private window; backup screenshots of steps 2, 3, 5 and 6. Demo events after 12/08 are outside the data window, so they do not change the results.
 
 **Hand-over line:** "劉芳瑜 will show what the pilot data says."
 
