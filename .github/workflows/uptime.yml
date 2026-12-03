@@ -1,7 +1,9 @@
-# Uptime monitor for the live shop during the data window (11/25-12/08) and up to the demo.
+# Uptime monitor for the live shop during the data window (11/25-12/08) and up to the 12/15 demo.
 # Every 30 minutes it checks /health (app + database) and /login (GitHub sign-in).
-# DOWN: opens an issue labelled "uptime" (or comments on the open one), which notifies the repo
-#       watchers by email. UP again: comments the recovery time and closes that issue.
+# DOWN: opens an issue labelled "uptime" assigned to the owner and mentioning the team (or comments
+#       on the open one). UP again: comments the recovery time and closes that issue.
+# From 2026-12-16 (UTC) every run stops at the first step: the free Render database expires
+# around 12/17, and without this the check would fail and comment every 30 minutes.
 # Scheduled runs start only once this file is on main; "Run workflow" starts one by hand.
 name: uptime
 
@@ -28,14 +30,29 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      LAST_DAY: "2026-12-15"
+      TEAM: "@wagyboy @cuhsuan @Liyun0011"
     steps:
+      - name: Stop after the demo
+        id: window
+        run: |
+          if [[ "$(date -u +%F)" > "$LAST_DAY" ]]; then
+            echo "Monitoring ended after $LAST_DAY; nothing to check." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v7
+        if: steps.window.outputs.active == 'true'
       - uses: actions/setup-python@v7
+        if: steps.window.outputs.active == 'true'
         with:
           python-version: "3.13"
 
       - name: Check the site
         id: check
+        if: steps.window.outputs.active == 'true'
         run: python scripts/uptime_check.py "$SITE" | tee result.txt
 
       - name: Open or update the outage issue
@@ -48,11 +65,11 @@ jobs:
           if [ -n "$open" ]; then
             gh issue comment "$open" --body "Still down. $body"
           else
-            gh issue create --label uptime --title "Site down: desk-shop.onrender.com" --body "$body"
+            gh issue create --label uptime --assignee wagyboy --title "Site down: desk-shop.onrender.com"               --body "$TEAM the live site is down. $body"
           fi
 
       - name: Close the outage issue after recovery
-        if: success()
+        if: success() && steps.check.outcome == 'success'
         run: |
           open=$(gh issue list --label uptime --state open --json number --jq '.[].number' | head -n1)
           if [ -n "$open" ]; then

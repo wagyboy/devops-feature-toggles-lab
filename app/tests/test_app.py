@@ -238,3 +238,13 @@ def test_second_worker_survives_the_create_table_race(tmp_path, monkeypatch):
     assert len(calls) == 2
     with app.extensions["engine"].connect() as conn:
         assert conn.execute(select(func.count()).select_from(db.products)).scalar_one() == 8
+
+
+def test_monitor_requests_record_no_events(app, client):
+    # the uptime workflow calls /health and /login about 96 times a day without signing in;
+    # none of that may reach the experiment data
+    for _ in range(3):
+        assert client.get("/health").status_code == 200
+        assert client.get("/login").status_code == 200
+    with app.extensions["engine"].connect() as conn:
+        assert conn.execute(select(func.count()).select_from(events)).scalar_one() == 0
