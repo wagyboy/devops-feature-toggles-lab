@@ -16,6 +16,8 @@ This is the speaker outline for the term-project demo: who speaks, the key point
 
 If the time is tight, part 2 is cut first: the 403 check falls back to the signed-out redirect (see the demo plan), and the kill switch is shown on a slide instead of live.
 
+At 10 minutes, part 3 has only 3:00: show both hypotheses in one combined results table instead of one slide each.
+
 ## Part 1 — Goal and hypotheses (陳昱瑄)
 
 **Slide 1: Title** — Desk Shop: testing two features with feature toggles. Team and roles: 陳昱瑄 PM, 陳致安 Developer, 劉芳瑜 QA.
@@ -29,8 +31,8 @@ If the time is tight, part 2 is cut first: the 403 check falls back to the signe
 
 | | Change | Success metric | Guardrail |
 |---|---|---|---|
-| H1 `quick_buy` | "Buy now" button on the product list | Visit conversion (visits with a purchase ÷ visits) | Total purchases must not drop; product-page purchases must not drop sharply |
-| H2 `stock_badge` | "Only N left" badge on low-stock items | Click-through on low-stock items | Visit conversion and total purchases must not drop |
+| H1 `quick_buy` | "Buy now" button on the product list | Visit conversion (visits with a purchase ÷ visits) | Total purchases must not drop; product-page purchases must not drop by more than 20% |
+| H2 `stock_badge` | "Only N left" badge on low-stock items | Click-through on low-stock items (clicks ÷ impressions, items with stock ≤ 5) | Visit conversion and total purchases must not drop |
 
 Say: the decision rules and the 11/25–12/08 data window were fixed before any data came in.
 
