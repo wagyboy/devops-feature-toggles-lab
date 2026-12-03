@@ -1,6 +1,6 @@
 # Final demo plan — 2026-12-15
 
-Owner: @cuhsuan (PM) · Reviewer: @wagyboy · Issues: #16, #26
+Owner: @cuhsuan (PM) · Reviewers: @wagyboy (#16), @Liyun0011 (#26) · Issues: #16, #26
 
 The term-project demo shows how we tested two business hypotheses on Desk Shop with feature toggles, and what the pilot data says. This page fixes the data window in advance and says who presents what.
 
@@ -10,15 +10,15 @@ The term-project demo shows how we tested two business hypotheses on Desk Shop w
 |---|---|---|
 | 11/25 – 12/08 | Pilot data collection (fixed 14-day window, no early stop) | @Liyun0011 monitors `/admin/metrics`; @cuhsuan follows up with participants; @wagyboy keeps the site and CI healthy |
 | 12/01 (done 12/03) | Midpoint check: no visits since 12/01, about 3 visits per variant. Reminders to all 5 participants on 12/03–12/04, follow-up on 12/06 (#25) | @cuhsuan, @Liyun0011 |
-| by 12/07 | Export the database before the Render free database expires (around 12/17) | @wagyboy |
-| 12/09 | Stop the experiment; filter `events.csv` to the data window (see below); compute rates and 95% intervals; apply the decision rule; archive `events.csv` and `summary.csv` on the team drive | @Liyun0011 |
+| 12/07 trial, 12/09 final | Export the database before the Render free database expires around 12/17 (#33) | @wagyboy |
+| 12/09 | Stop the experiment; filter `events.csv` to the data window and drop admin rows (see below); compute rates and 95% intervals; apply the decision rule; archive `events.csv` and `summary.csv` on the team drive | @Liyun0011 |
 | 12/10 – 12/14 | Prepare slides, results and the live demo | All |
 | **12/13 (Sun) evening** | **Full rehearsal**, including the live demo and the 403 check | All |
 | 12/15 | Final presentation and demo; flag expiry for `quick_buy` and `stock_badge` | All; flag owner @Liyun0011 |
 
 ## Data window for the analysis
 
-The database also holds test records from 11/16 and 11/19, and `summary.csv` adds up all records. The 12/09 analysis therefore uses `events.csv` filtered by `ts`, which is stored in UTC:
+The database also holds test records from 11/16 and 11/19, and `summary.csv` adds up all records. The 12/09 analysis therefore uses `events.csv` filtered by `ts`, which is stored in UTC, and drops every row where `is_admin = true` (column added in #31). `events.csv` also exports the events of the three of us, which `summary.csv` and `/admin/metrics` already exclude, so without this filter the 12/09 numbers would not match `/admin/metrics`.
 
 | | Taiwan time (UTC+8) | `ts` in UTC |
 |---|---|---|
@@ -36,7 +36,7 @@ The database also holds test records from 11/16 and 11/19, and `summary.csv` add
 
 ## Participants
 
-Pilot with 5 non-team users invited by the PM via Instagram. They sign in with their own GitHub account and are not given the admin role, so their visits are counted. With this sample the 95% intervals are expected to overlap; the result is reported as observed, following the Task 3 decision rule (no forced rollout decision).
+Pilot with non-team users: 5 invited by the PM via Instagram, plus a few friends invited by @wagyboy (each of us reminds only the people we invited). The final count is reported on 12/09. They sign in with their own GitHub account and are not given the admin role, so their visits are counted. With this sample the 95% intervals are expected to overlap; the result is reported as observed, following the Task 3 decision rule (no forced rollout decision).
 
 ## Demo-day checklist
 
@@ -53,8 +53,8 @@ Pilot with 5 non-team users invited by the PM via Instagram. They sign in with t
 |---|---|
 | Sample too small to show a difference | Present it as a pilot; show observed numbers and intervals, not a verdict |
 | Few visits after the midpoint | Reminders on 12/03–12/04 and 12/06 (#25); report the final count as it is |
-| Test records outside the data window are counted | Analyse `events.csv` filtered to the data window, not the all-time `summary.csv` |
+| Test records outside the data window, or admin events, are counted | Analyse `events.csv` filtered to the data window with `is_admin = true` rows dropped, not the all-time `summary.csv` |
 | Site is asleep or down during the demo | Warm it up beforehand; fall back to backup slides |
 | Live switching leaves a toggle in the wrong state | Checklist item above; the flag owner confirms after the demo |
 | A dependency upgrade during the data window changes the product mid-experiment | Merge Dependabot PRs only after 12/08; if a security fix cannot wait, note the date it went in so the analysis can account for it |
-| The Render database expires around 12/17 | Database export by 12/07; archive `events.csv` and `summary.csv` on 12/09 |
+| The Render database expires around 12/17 | Database export (#33, trial 12/07, final 12/09); archive `events.csv` and `summary.csv` on 12/09 |
