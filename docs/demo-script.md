@@ -14,7 +14,7 @@ This is the speaker outline for the term-project demo: who speaks, the key point
 | 4 | Lessons and next steps | 陳昱瑄 (PM) | 10% | 1:00 | 1:30 | 2:00 |
 | | Buffer for hand-overs and questions | All | 5% | 0:30 | 0:45 | 1:00 |
 
-If the time is tight, part 2 is cut first: the 403 check falls back to the signed-out redirect (see the demo plan), and the kill switch is shown on a slide instead of live.
+If the time is tight, part 2 is cut first: the 403 check falls back to the signed-out redirect (see the demo plan), and the rest is cut as listed in the fallbacks of part 2.
 
 At 10 minutes, part 3 has only 3:00: show both hypotheses in one combined results table instead of one slide each, and move the data-filter explanation to a backup slide.
 
@@ -45,11 +45,11 @@ Owner: @wagyboy (#34). Two browser windows side by side on the projector:
 - **Window A (admin):** the presenter's normal window, signed in to Desk Shop as admin, with two tabs: **Flags** (`/admin/`) and **Shop** (`/`).
 - **Window B (customer):** a private window. Before the demo, sign in to github.com there with the non-admin account, but do **not** open Desk Shop yet, so the sign-in can be shown live without typing a password.
 
-Times are for the 15-minute slot (5:15 in total); at 10 minutes, skip step 3 and show it on the backup slide.
+Times are for the 15-minute slot (5:15 in total). At 10 minutes (3:30), skip steps 3 and 4 (3:00 in total): before step 5, show the step 3 screenshot from the backup slide, so the audience has seen the features ON before the kill switch turns them off.
 
 | # | Time | Do | The audience sees | Say |
 |---|---|---|---|---|
-| 1 | 0:45 | Window B: open `https://desk-shop.onrender.com/admin/`, then press **Sign in with GitHub** | Signed out, `/admin/` sends you to the sign-in page; after GitHub sign-in the shop list appears | "Every page is behind GitHub sign-in. Each user gets a stable 50/50 bucket per toggle, so the same person always sees the same variant." |
+| 1 | 0:45 | Window B: open `https://desk-shop.onrender.com/` (the home page, not `/admin/`: after sign-in the app returns to the page you asked for), then press **Sign in with GitHub** | Signed out, the shop sends you to the sign-in page; after GitHub sign-in the shop list appears | "Every page is behind GitHub sign-in. Each user gets a stable 50/50 bucket per toggle, so the same person always sees the same variant." |
 | 2 | 0:45 | Window B: open `/admin/` again | **403 Forbidden** | "This account is a customer. Only the three admin accounts can open the console; the role comes from server config, not from anything the browser sends." |
 | 3 | 1:30 | Window A, Flags tab: show the **You get** column, e.g. `off (bucket 73 >= 50)`. Set both rows to rollout **100**, press **Save** on each, switch to the Shop tab and reload | Shop: **Buy now** buttons on the list and **Only 2 left** to **Only 5 left** badges on the four low-stock items | "Changes apply on the next request, with no redeploy. Rollout 100 puts everyone in the ON group." |
 | 4 | 0:45 | Flags tab: both rows rollout **0**, **Save**, reload the Shop tab | No Buy now buttons, no badges | "Rollout 0 is everyone in the control group: the same page as before the experiment." |
@@ -63,9 +63,9 @@ Times are for the 15-minute slot (5:15 in total); at 10 minutes, skip step 3 and
 | Site asleep or slow (first load about a minute) | It was opened 2 minutes before; if still down, use the backup slides with the ON/OFF screenshots |
 | GitHub sign-in fails in window B | Show the signed-out redirect to `/login` (step 1 up to the sign-in page), then point to `test_customer_cannot_open_admin`, which checks the 403 on every push |
 | A switch does not show on the Shop tab | Reload once (pages are sent with `Cache-Control: no-store`); check the State column says what you saved |
-| Time is short | Skip step 4; the kill switch (step 5) shows the same thing more clearly |
+| Time is short | 15-minute slot: skip step 4; the kill switch (step 5) shows the same thing more clearly. 10-minute slot: skip steps 3 and 4 and show the step 3 screenshot before step 5 |
 
-**Prepared by 12/13 (rehearsal):** the non-admin GitHub account, signed in on github.com in the private window; backup screenshots of steps 2, 3, 5 and 6. Demo events after 12/08 are outside the data window, so they do not change the results.
+**Prepared by 12/13 (rehearsal):** the non-admin GitHub account, signed in on github.com in the private window. Its login is on the projector, so it is a team test account, never one of the pilot participants; backup screenshots of steps 2, 3, 5 and 6. Demo events after 12/08 are outside the data window, so they do not change the results.
 
 **Hand-over line:** "劉芳瑜 will show what the pilot data says."
 
