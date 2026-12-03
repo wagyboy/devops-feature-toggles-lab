@@ -16,7 +16,7 @@ This is the speaker outline for the term-project demo: who speaks, the key point
 
 If the time is tight, part 2 is cut first: the 403 check falls back to the signed-out redirect (see the demo plan), and the kill switch is shown on a slide instead of live.
 
-At 10 minutes, part 3 has only 3:00: show both hypotheses in one combined results table instead of one slide each.
+At 10 minutes, part 3 has only 3:00: show both hypotheses in one combined results table instead of one slide each, and move the data-filter explanation to a backup slide.
 
 ## Part 1 — Goal and hypotheses (陳昱瑄)
 
